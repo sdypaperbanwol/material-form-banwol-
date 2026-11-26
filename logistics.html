@@ -330,8 +330,8 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const SNAPSHOT_URL = 'https://script.google.com/macros/s/AKfycbw-hmJK6U6HywjzCx9HzqL4edwkNSyJ9J7_BAmVXuNzbu5BTOsBpccYjfeXFZ5qLGryeA/exec';
-const GAS_DISPATCH_URL = 'https://script.google.com/macros/s/AKfycbw-hmJK6U6HywjzCx9HzqL4edwkNSyJ9J7_BAmVXuNzbu5BTOsBpccYjfeXFZ5qLGryeA/exec';
+const SNAPSHOT_URL = 'https://script.google.com/macros/s/AKfycbw9p9Bh625An0nTrlYp1T-K6EKihLEqL6_izsZx31Ch-wm_m4M22RkpN7xgieqD_IROgw/exec';
+const GAS_DISPATCH_URL = 'https://script.google.com/macros/s/AKfycbw9p9Bh625An0nTrlYp1T-K6EKihLEqL6_izsZx31Ch-wm_m4M22RkpN7xgieqD_IROgw/exec';
 const API_TOKEN    = 'DY_SCALE';
 
 // ★ 단설 거래처 코드 목록
@@ -339,19 +339,7 @@ const DANSEOL_CUSTCDS = new Set(['10637','11588','14593','10223','10633','32764'
 
 // ★ 집게차 판별 — TOTWEI 28,000kg 이하 (원료 하차중에서만 사용)
 function isCrane(r){
-  if(last4(r.car || r.CARNUM || '') === '3777') return true;
-  
-  // ★ 단설 거래처는 집게차 아님
-  const cd = String(r.custcd || r.CUSTCD || '').trim();
-  if(cd && DANSEOL_CUSTCDS.has(cd)) return false;
-
-  const totwei = Number(String(r.totwei || r.TOTWEI || '').replace(/[^\d.]/g,''));
-  const empavg = Number(String(r.empavg || r.EMPAVG || '').replace(/[^\d.]/g,''));
-  
-  // ★ empavg 없으면 totwei 30톤 미만으로 판별
-  if(!empavg) return totwei > 0 && totwei < 32000;
-  
-  return (totwei - empavg) <= 10000;
+  return String(r.jipgyn || r.JIPGYN || '').trim().toUpperCase() === 'Y';
 }
 
 // ★ 단설 판별
@@ -2427,7 +2415,7 @@ setTab('dispatch');
 loadDispatch();
 
 });
-const SHIP_PLAN_URL = 'https://script.google.com/macros/s/AKfycbw-hmJK6U6HywjzCx9HzqL4edwkNSyJ9J7_BAmVXuNzbu5BTOsBpccYjfeXFZ5qLGryeA/exec';
+const SHIP_PLAN_URL = 'https://script.google.com/macros/s/AKfycbw9p9Bh625An0nTrlYp1T-K6EKihLEqL6_izsZx31Ch-wm_m4M22RkpN7xgieqD_IROgw/exec';
 // ═══ 초기화 ═══
 (async function init(){
   const sp=localStorage.getItem(LS.plant); if(sp) document.getElementById('plantFilter').value=sp;
