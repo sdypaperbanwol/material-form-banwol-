@@ -148,6 +148,13 @@
       pointer-events: none;
     }
 
+    .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .gallery::-webkit-scrollbar { display: none; }
+    .gal-item { flex: 0 0 100%; scroll-snap-align: center; }
+    .gal-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(25,31,40,0.6); color: #fff; font-size: 22px; line-height: 1; z-index: 2; }
+    .gal-prev { left: 8px; } .gal-next { right: 8px; }
+    .lb-btn { position: fixed; top: 50%; transform: translateY(-50%); z-index: 10000; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.16); color: #fff; font-size: 26px; line-height: 1; backdrop-filter: blur(8px); }
+    #lbPrev { left: 10px; } #lbNext { right: 10px; }
     .notice-card {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -489,6 +496,8 @@
   <div id="lightbox">
     <div id="lightboxHint">밀어서 이동 · 두 손가락으로 확대</div>
     <button type="button" id="lightboxClose" aria-label="닫기" onclick="closeLightbox()">&times;</button>
+    <button type="button" id="lbPrev" class="lb-btn d-none" aria-label="이전 사진" onclick="lbMove(-1)">‹</button>
+    <button type="button" id="lbNext" class="lb-btn d-none" aria-label="다음 사진" onclick="lbMove(1)">›</button>
     <div id="lightboxScroll" onclick="if(event.target===this)closeLightbox()"><img id="lightboxImg" alt="사진 확대"></div>
   </div>
 
@@ -511,9 +520,11 @@
       <div id="formView" class="d-none">
         <h3 id="title" class="page-title text-center mb-3"></h3>
 
-        <div id="productWrap" class="product-wrap-box d-none" onclick="openLightbox()">
-          <img id="productImg" alt="사진" class="product-img">
-          <span class="zoom-chip">크게 보기</span>
+        <div id="productWrap" class="product-wrap-box d-none">
+          <div id="gallery" class="gallery"></div>
+          <button type="button" id="galPrev" class="gal-btn gal-prev d-none" aria-label="이전 사진">‹</button>
+          <button type="button" id="galNext" class="gal-btn gal-next d-none" aria-label="다음 사진">›</button>
+          <span class="zoom-chip" id="zoomChip">크게 보기</span>
         </div>
 
         <div id="noticeBox" class="notice-card d-none">
@@ -559,7 +570,7 @@
   </div>
 
   <script>
-    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwhYCg1ALB2LHF8hbsZ74kQKkaIfHA6QZN9kuXVkRztLEpZLRfoTfJVm2uOLZExFkSoXQ/exec";
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw21lQk9KPEWPADHNF3E_VNr60W3Qd4pz2JOBJYNTNEP-xwGwrCZwc5Dyvq52sGujga4A/exec";
     var PHOTO_DIR = "photos/";
     var survey = null;
 
@@ -648,13 +659,7 @@
       document.querySelectorAll('.contactName').forEach(function (e) {
         e.textContent = s.contact || '인사지원팀';
       });
-      if (s.photo) {
-        var img = $('productImg');
-        img.onerror = function () { show('productWrap', false); };
-        img.src = PHOTO_DIR + s.photo;
-        $('lightboxImg').src = PHOTO_DIR + s.photo;
-        show('productWrap', true);
-      }
+      if (s.photos && s.photos.length) setupPhotos(s.photos);
       if (s.notice || s.endLabel) {
         $('notice').textContent = s.notice || '';
         if (s.endLabel) {
@@ -839,10 +844,68 @@
       });
     }
 
-    function openLightbox() {
+    var photos = [], lbIdx = 0;
+
+    function galIndex() {
+      var g = $('gallery');
+      return g.clientWidth ? Math.round(g.scrollLeft / g.clientWidth) : 0;
+    }
+    function updateGal() {
+      var n = photos.length;
+      show('galPrev', n > 1);
+      show('galNext', n > 1);
+      $('zoomChip').textContent = (n > 1 ? (galIndex() + 1) + ' / ' + n + ' · ' : '') + '크게 보기';
+    }
+    function setupPhotos(list) {
+      photos = list.slice();
+      var g = $('gallery');
+      g.textContent = '';
+      photos.forEach(function (f, i) {
+        var im = el('img', 'product-img');
+        im.alt = '사진 ' + (i + 1);
+        im.style.cursor = 'zoom-in';
+        im.onerror = function () { removePhoto(f); };
+        im.onclick = function () { openLightbox(photos.indexOf(f)); };
+        im.src = PHOTO_DIR + f;
+        var item = el('div', 'gal-item');
+        item.appendChild(im);
+        g.appendChild(item);
+      });
+      g.addEventListener('scroll', updateGal);
+      $('galPrev').onclick = function (e) { e.stopPropagation(); g.scrollBy({ left: -g.clientWidth, behavior: 'smooth' }); };
+      $('galNext').onclick = function (e) { e.stopPropagation(); g.scrollBy({ left: g.clientWidth, behavior: 'smooth' }); };
+      show('productWrap', true);
+      updateGal();
+    }
+    function removePhoto(f) {
+      var i = photos.indexOf(f);
+      if (i < 0) return;
+      photos.splice(i, 1);
+      var g = $('gallery');
+      if (g.children[i]) g.removeChild(g.children[i]);
+      if (!photos.length) show('productWrap', false);
+      updateGal();
+    }
+
+    function showLb() {
+      $('lightboxImg').src = PHOTO_DIR + photos[lbIdx];
+      var n = photos.length;
+      show('lbPrev', n > 1);
+      show('lbNext', n > 1);
+      $('lightboxHint').textContent = (n > 1 ? (lbIdx + 1) + ' / ' + n + ' · ' : '') + '밀어서 이동 · 두 손가락으로 확대';
+      $('lightboxScroll').scrollTo(0, 0);
+    }
+    function lbMove(d) {
+      if (photos.length < 2) return;
+      lbIdx = (lbIdx + d + photos.length) % photos.length;
+      showLb();
+    }
+    function openLightbox(i) {
+      if (!photos.length) return;
+      lbIdx = Math.max(0, i || 0);
       $('lightbox').classList.add('show');
       document.body.style.overflow = 'hidden';
-      $('lightboxScroll').scrollTo(0, 0);
+      showLb();
     }
     function closeLightbox() {
       $('lightbox').classList.remove('show');
@@ -850,6 +913,10 @@
     }
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeLightbox();
+      if ($('lightbox').classList.contains('show')) {
+        if (e.key === 'ArrowLeft') lbMove(-1);
+        if (e.key === 'ArrowRight') lbMove(1);
+      }
     });
 
     init();
