@@ -3,26 +3,486 @@
 <head>
   <meta charset="UTF-8">
   <title>신청·조사</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
   <style>
-    body { background-color: #f4f6f9; padding: 20px; font-family: 'Malgun Gothic', sans-serif; }
-    .card { max-width: 600px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border: none; }
-    .product-img { width: 100%; background: #fff; border-radius: 8px; margin-bottom: 12px; border: 1px solid #dee2e6; }
-    .required::after { content: " *"; color: #dc3545; }
-    .notice { white-space: pre-line; }
-    .qty-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
-    .qty-ctl { display: flex; align-items: center; gap: 6px; }
-    .qty-ctl button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #adb5bd; background: #fff; font-size: 20px; line-height: 1; }
-    .qty-ctl input { width: 52px; text-align: center; }
-    .survey-link { display: block; text-decoration: none; color: inherit; border: 1px solid #dee2e6; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; background: #fff; }
-    .survey-link:hover { background: #f1f6ff; }
-    #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 9999; display: none; }
+    :root {
+      --bg: #f2f4f7;
+      --surface: #ffffff;
+      --text: #191f28;
+      --text-sub: #4e5968;
+      --text-muted: #8b95a1;
+      --border: #e5e8eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --danger: #e11d48;
+      --success-bg: #ecfdf5;
+      --success-text: #047857;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      padding: 20px 14px 48px;
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .main-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 28px 22px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+      border: 1px solid rgba(229, 232, 235, 0.8);
+    }
+
+    @media (min-width: 576px) {
+      .main-card { padding: 34px 32px; }
+    }
+
+    .page-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .page-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .survey-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .survey-link:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+      transform: translateY(-1px);
+    }
+    .survey-link:active { transform: scale(0.99); }
+    .survey-link-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .survey-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .status-open { background: var(--success-bg); color: var(--success-text); }
+    .status-before { background: var(--warn-bg); color: var(--warn-text); }
+    .status-closed { background: #f2f4f7; color: #6b7684; }
+    .survey-arrow {
+      font-size: 1.35rem;
+      color: #b0b8c1;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .product-wrap-box {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #fafafa;
+      margin-bottom: 18px;
+      cursor: zoom-in;
+    }
+    .product-img {
+      width: 100%;
+      display: block;
+      background: #fff;
+      object-fit: contain;
+    }
+    .zoom-chip {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(25, 31, 40, 0.72);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+
+    .notice-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
+    }
+    .notice-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .notice {
+      white-space: pre-line;
+      font-size: 0.86rem;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+    .end-line {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #d1d6db;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .guide-alert {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+    .guide-alert ul { margin: 0; padding-left: 18px; }
+    .guide-alert li + li { margin-top: 3px; }
+
+    .section-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 22px 0;
+    }
+
+    .form-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .required::after {
+      content: " *";
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .form-control {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      background-color: #fbfcfd;
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .form-control:focus {
+      background-color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+    .form-control::placeholder { color: #adb5bd; }
+
+    .q-block {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .q-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: -4px;
+      margin-bottom: 10px;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: #fff;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+    .option-card:last-child { margin-bottom: 0; }
+    .option-card:hover {
+      border-color: #bfdbfe;
+      background: #f8fbff;
+    }
+    .option-card:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .option-card .form-check-input {
+      margin: 0;
+      float: none;
+      width: 1.15em;
+      height: 1.15em;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .option-card .form-check-input:checked {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+    .option-card span {
+      flex: 1;
+      font-size: 0.93rem;
+      line-height: 1.35;
+    }
+
+    .qty-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f2f4f7;
+      gap: 10px;
+    }
+    .qty-row:last-of-type { border-bottom: none; }
+    .qty-name {
+      font-size: 0.93rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .qty-ctl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .qty-ctl button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .qty-ctl button:hover {
+      background: #f2f4f7;
+      border-color: #cbd5e1;
+    }
+    .qty-ctl button:active { transform: scale(0.94); }
+    .qty-ctl input {
+      width: 48px;
+      padding: 5px 4px;
+      text-align: center;
+      font-weight: 700;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .qty-ctl input::-webkit-outer-spin-button,
+    .qty-ctl input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .qty-total {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f2f4f7;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .qty-total.over {
+      background: #fff1f2;
+      color: var(--danger);
+    }
+
+    .btn-submit {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 14px 18px;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .btn-submit:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+    .btn-submit:active { transform: scale(0.99); }
+    .btn-submit:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .done-card {
+      border-radius: 16px;
+      padding: 24px 18px;
+      border: 1px solid #a7f3d0;
+      background: var(--success-bg);
+      color: #065f46;
+    }
+    .done-card.is-warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+    .done-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #10b981;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .done-card.is-warn .done-icon { background: #f59e0b; }
+    .done-detail {
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    .back-link:hover { color: var(--primary); }
+
+    #closedMsg {
+      border-radius: 14px;
+      background: #f2f4f7;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      padding: 20px;
+      font-size: 0.95rem;
+    }
+
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      z-index: 9999;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
     #lightbox.show { display: block; }
-    #lightboxScroll { position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
-    #lightboxScroll img { display: block; width: 250%; max-width: none; margin: 60px auto 20px; background: #fff; }
-    #lightboxClose { position: fixed; top: 12px; right: 12px; z-index: 10000; width: 44px; height: 44px; border-radius: 50%; border: none; background: #fff; color: #000; font-size: 26px; line-height: 1; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
-    #lightboxHint { position: fixed; top: 22px; left: 16px; z-index: 10000; color: #fff; font-size: 13px; }
+    #lightboxScroll {
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y pinch-zoom;
+    }
+    #lightboxScroll img {
+      display: block;
+      width: 220%;
+      max-width: none;
+      margin: 72px auto 32px;
+      background: #fff;
+      border-radius: 8px;
+    }
+    #lightboxClose {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10000;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 26px;
+      line-height: 1;
+      backdrop-filter: blur(8px);
+    }
+    #lightboxHint {
+      position: fixed;
+      top: 19px;
+      left: 16px;
+      z-index: 10000;
+      color: #fff;
+      font-size: 0.8rem;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .loading-wrap {
+      padding: 40px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
   </style>
 </head>
 <body>
@@ -32,74 +492,103 @@
     <div id="lightboxScroll" onclick="if(event.target===this)closeLightbox()"><img id="lightboxImg" alt="사진 확대"></div>
   </div>
 
-  <div class="container my-4">
-    <div class="card p-4 bg-white">
-      <div id="loading" class="text-center text-muted py-4">불러오는 중...</div>
-      <div id="fatal" class="alert alert-danger d-none"></div>
+  <div class="app-container">
+    <div class="main-card">
+      <div id="loading" class="loading-wrap">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+        불러오는 중...
+      </div>
+      <div id="fatal" class="alert alert-danger rounded-3 small d-none mb-0"></div>
 
-      <!-- 조사 목록 -->
       <div id="listView" class="d-none">
-        <h3 class="text-center mb-3 fw-bold text-primary">신청·조사</h3>
+        <div class="text-center">
+          <h3 class="page-title">신청·조사</h3>
+          <p class="page-subtitle">진행 중인 항목을 선택해 주세요.</p>
+        </div>
         <div id="listBox"></div>
       </div>
 
-      <!-- 신청 화면 -->
       <div id="formView" class="d-none">
-        <h3 id="title" class="text-center mb-3 fw-bold text-primary"></h3>
-        <div id="productWrap" class="d-none">
-          <img id="productImg" alt="사진" class="product-img p-2" style="cursor:zoom-in" onclick="openLightbox()">
-          <p class="text-muted text-center small mb-2">사진을 누르면 크게 볼 수 있습니다.</p>
+        <h3 id="title" class="page-title text-center mb-3"></h3>
+
+        <div id="productWrap" class="product-wrap-box d-none" onclick="openLightbox()">
+          <img id="productImg" alt="사진" class="product-img">
+          <span class="zoom-chip">크게 보기</span>
         </div>
-        <div id="noticeBox" class="border rounded p-3 small mb-3 d-none"><div class="fw-bold mb-1">안내 사항</div><div id="notice" class="notice"></div><div id="endLine" class="text-muted mt-2"></div></div>
-        <div class="alert alert-warning small">
-          <ul class="mb-0 ps-3">
+
+        <div id="noticeBox" class="notice-card d-none">
+          <div class="notice-title">안내 사항</div>
+          <div id="notice" class="notice"></div>
+          <div id="endLine" class="end-line d-none"></div>
+        </div>
+
+        <div class="guide-alert">
+          <ul>
             <li>신청하면 입력한 번호로 <b>확인 문자</b>가 발송됩니다. 문자를 꼭 받았는지 확인하세요.</li>
-            <li>신청 후에는 직접 수정할 수 없습니다. 수정이 필요하면 <span class="contactName">인사지원팀</span>으로 문자 또는 연락 바랍니다.</li>
+            <li>신청 후에는 직접 수정할 수 없습니다. 수정이 필요하면 <span class="contactName fw-bold">인사지원팀</span>으로 문자 또는 연락 바랍니다.</li>
           </ul>
         </div>
-        <div id="closedMsg" class="alert alert-secondary text-center fw-bold d-none"></div>
+
+        <div id="closedMsg" class="text-center fw-bold d-none"></div>
 
         <form id="surveyForm" onsubmit="submitForm(event)" class="d-none">
           <div class="mb-3">
-            <label class="form-label fw-bold required" for="name">성명</label>
+            <label class="form-label required" for="name">성명</label>
             <input type="text" class="form-control" id="name" required placeholder="예: 홍길동" autocomplete="off">
           </div>
-          <div class="mb-3">
-            <label class="form-label fw-bold required" for="phone">핸드폰 번호</label>
+          <div class="mb-4">
+            <label class="form-label required" for="phone">핸드폰 번호</label>
             <input type="tel" class="form-control" id="phone" required inputmode="numeric" placeholder="010-0000-0000" maxlength="13" autocomplete="off">
           </div>
+
+          <div class="section-divider"></div>
           <div id="questions"></div>
-          <div id="formMsg" class="alert alert-danger d-none"></div>
-          <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-2 fw-bold fs-5">신청하기</button>
+
+          <div id="formMsg" class="alert alert-danger rounded-3 small d-none"></div>
+          <button type="submit" id="submitBtn" class="btn-submit mt-2">신청하기</button>
         </form>
 
         <div id="done" class="d-none text-center">
-          <div id="doneBox" class="alert alert-success">
-            <h5 class="fw-bold mb-2">신청이 완료되었습니다</h5>
-            <div id="doneDetail" class="fw-bold mb-2 text-start"></div>
-            <div id="doneSms"></div>
+          <div id="doneBox" class="done-card">
+            <div class="done-icon" id="doneIcon">✓</div>
+            <h5 class="fw-bold mb-1">신청이 완료되었습니다</h5>
+            <div id="doneDetail" class="done-detail text-start fw-semibold"></div>
+            <div id="doneSms" class="small"></div>
           </div>
-          <p class="small text-muted mb-0">수정이 필요하면 <span class="contactName">인사지원팀</span>으로 연락 바랍니다.</p>
+          <p class="small text-muted mt-3 mb-0">수정이 필요하면 <span class="contactName fw-semibold">인사지원팀</span>으로 연락 바랍니다.</p>
         </div>
-        <div class="text-center mt-3"><a href="?" class="small">다른 조사 보기</a></div>
+
+        <div class="text-center">
+          <a href="?" class="back-link">← 다른 조사 보기</a>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    // GAS 웹 앱 배포 URL로 교체 (조사 관리 시트의 스크립트를 배포한 주소)
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzIrV87xLs5xYn6j2D-GW98sVmlaRLio25xaNfPZBDQZ9EZiwhwymSqb1i1-Klc3un9/exec";
     var PHOTO_DIR = "photos/";
     var survey = null;
 
     function $(id) { return document.getElementById(id); }
     function show(id, on) { $(id).classList.toggle('d-none', !on); }
-    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+    function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
 
-    function fatal(msg) { show('loading', false); $('fatal').textContent = msg; show('fatal', true); }
+    function fatal(msg) {
+      show('loading', false);
+      $('fatal').textContent = msg;
+      show('fatal', true);
+    }
 
     function api(params) {
-      var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+      var q = Object.keys(params).map(function (k) {
+        return k + '=' + encodeURIComponent(params[k]);
+      }).join('&');
       return fetch(SCRIPT_URL + '?' + q).then(function (r) { return r.json(); });
     }
 
@@ -117,26 +606,43 @@
         api({ action: 'survey', id: id }).then(function (r) {
           if (r.status !== 'success') return fatal(r.message || '조사를 불러오지 못했습니다.');
           renderSurvey(r.survey);
-        }).catch(function () { fatal('불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'); });
+        }).catch(function () {
+          fatal('불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+        });
       } else {
         api({ action: 'list' }).then(function (r) {
           if (r.status !== 'success') return fatal(r.message || '목록을 불러오지 못했습니다.');
           renderList(r.surveys);
-        }).catch(function () { fatal('불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'); });
+        }).catch(function () {
+          fatal('불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+        });
       }
     }
 
     function renderList(list) {
       show('loading', false);
       var box = $('listBox');
-      if (!list.length) { box.appendChild(el('div', 'text-center text-muted py-3', '진행 중인 조사가 없습니다.')); }
+      if (!list.length) {
+        box.appendChild(el('div', 'text-center text-muted py-4 small', '현재 진행 중인 조사가 없습니다.'));
+      }
       list.forEach(function (s) {
         var a = el('a', 'survey-link');
         a.href = '?s=' + encodeURIComponent(s.id);
-        a.appendChild(el('div', 'fw-bold', s.title));
-        var sub = s.state === 'open' ? (s.endLabel ? '마감: ' + s.endLabel : '접수 중')
-          : s.state === 'before' ? '접수 예정' : '마감';
-        a.appendChild(el('div', 'small ' + (s.state === 'open' ? 'text-success' : 'text-muted'), sub));
+
+        var left = el('div');
+        left.appendChild(el('div', 'survey-link-title', s.title));
+
+        var meta = el('div', 'survey-meta');
+        var badgeCls = s.state === 'open' ? 'status-open' : s.state === 'before' ? 'status-before' : 'status-closed';
+        var badgeTxt = s.state === 'open' ? '접수 중' : s.state === 'before' ? '접수 예정' : '마감';
+        meta.appendChild(el('span', 'status-badge ' + badgeCls, badgeTxt));
+        if (s.state === 'open' && s.endLabel) {
+          meta.appendChild(el('span', '', '마감: ' + s.endLabel));
+        }
+        left.appendChild(meta);
+
+        a.appendChild(left);
+        a.appendChild(el('span', 'survey-arrow', '›'));
         box.appendChild(a);
       });
       show('listView', true);
@@ -146,7 +652,9 @@
       survey = s;
       document.title = s.title;
       $('title').textContent = s.title;
-      document.querySelectorAll('.contactName').forEach(function (e) { e.textContent = s.contact || '인사지원팀'; });
+      document.querySelectorAll('.contactName').forEach(function (e) {
+        e.textContent = s.contact || '인사지원팀';
+      });
       if (s.photo) {
         var img = $('productImg');
         img.onerror = function () { show('productWrap', false); };
@@ -156,7 +664,10 @@
       }
       if (s.notice || s.endLabel) {
         $('notice').textContent = s.notice || '';
-        $('endLine').textContent = s.endLabel ? '접수 마감: ' + s.endLabel : '';
+        if (s.endLabel) {
+          $('endLine').textContent = '접수 마감: ' + s.endLabel;
+          show('endLine', true);
+        }
         show('noticeBox', true);
       }
       if (s.state !== 'open') {
@@ -173,39 +684,57 @@
     function buildQuestions(qs) {
       var root = $('questions');
       qs.forEach(function (q, qi) {
-        var wrap = el('div', 'mb-4');
+        var wrap = el('div', 'q-block');
         wrap.setAttribute('data-q', qi);
-        var label = el('label', 'form-label fw-bold' + (q.required ? ' required' : ''), q.name);
+
+        var label = el('div', 'form-label' + (q.required ? ' required' : ''), q.name);
         wrap.appendChild(label);
+
         if (q.type === '수량') {
-          wrap.appendChild(el('div', 'small text-muted mb-1', '사이즈(종류)별로 수량을 입력하세요.' + (q.max ? ' 합계 최대 ' + q.max + '개' : '')));
+          wrap.appendChild(el('div', 'q-hint', '사이즈(종류)별로 수량을 입력하세요.' + (q.max ? ' (합계 최대 ' + q.max + '개)' : '')));
           q.options.forEach(function (o, oi) {
             var row = el('div', 'qty-row');
-            row.appendChild(el('span', '', o));
+            row.appendChild(el('span', 'qty-name', o));
             var ctl = el('div', 'qty-ctl');
             var minus = el('button', '', '−'); minus.type = 'button';
-            var inp = el('input', 'form-control form-control-sm'); inp.type = 'number'; inp.min = 0; inp.max = 99; inp.value = 0; inp.inputMode = 'numeric';
+            var inp = el('input', 'form-control form-control-sm');
+            inp.type = 'number'; inp.min = 0; inp.max = 99; inp.value = 0; inp.inputMode = 'numeric';
             inp.setAttribute('data-opt', oi);
             var plus = el('button', '', '+'); plus.type = 'button';
-            minus.onclick = function () { inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) - 1); updateTotal(qi); };
-            plus.onclick = function () { inp.value = Math.min(99, (parseInt(inp.value, 10) || 0) + 1); updateTotal(qi); };
+            minus.onclick = function () {
+              inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) - 1);
+              updateTotal(qi);
+            };
+            plus.onclick = function () {
+              inp.value = Math.min(99, (parseInt(inp.value, 10) || 0) + 1);
+              updateTotal(qi);
+            };
             inp.oninput = function () { updateTotal(qi); };
-            ctl.appendChild(minus); ctl.appendChild(inp); ctl.appendChild(plus);
+            ctl.appendChild(minus);
+            ctl.appendChild(inp);
+            ctl.appendChild(plus);
             row.appendChild(ctl);
             wrap.appendChild(row);
           });
-          wrap.appendChild(el('div', 'small mt-1 text-end fw-bold', ''));
-          wrap.lastChild.id = 'total' + qi;
+          var totalWrap = el('div', 'text-end');
+          var totalEl = el('span', 'qty-total', '');
+          totalEl.id = 'total' + qi;
+          totalWrap.appendChild(totalEl);
+          wrap.appendChild(totalWrap);
         } else {
-          if (q.type === '체크박스') wrap.appendChild(el('div', 'small text-muted mb-1', '여러 개 선택할 수 있습니다.' + (q.max ? ' 최대 ' + q.max + '개' : '')));
+          if (q.type === '체크박스') {
+            wrap.appendChild(el('div', 'q-hint', '여러 개 선택할 수 있습니다.' + (q.max ? ' (최대 ' + q.max + '개)' : '')));
+          }
           q.options.forEach(function (o, oi) {
-            var d = el('div', 'form-check');
+            var lb = el('label', 'option-card');
             var inp = el('input', 'form-check-input');
             inp.type = q.type === '체크박스' ? 'checkbox' : 'radio';
-            inp.name = 'q' + qi; inp.id = 'q' + qi + '_' + oi; inp.value = o;
-            var lb = el('label', 'form-check-label', o); lb.htmlFor = inp.id;
-            d.appendChild(inp); d.appendChild(lb);
-            wrap.appendChild(d);
+            inp.name = 'q' + qi;
+            inp.id = 'q' + qi + '_' + oi;
+            inp.value = o;
+            lb.appendChild(inp);
+            lb.appendChild(el('span', '', o));
+            wrap.appendChild(lb);
           });
         }
         root.appendChild(wrap);
@@ -227,7 +756,7 @@
       var q = survey.questions[qi], t = qtyValues(qi);
       var e = $('total' + qi);
       e.textContent = '합계 ' + t.sum + '개' + (q.max ? ' / 최대 ' + q.max + '개' : '');
-      e.className = 'small mt-1 text-end fw-bold ' + (q.max && t.sum > q.max ? 'text-danger' : '');
+      e.className = 'qty-total' + (q.max && t.sum > q.max ? ' over' : '');
     }
 
     function collect() {
@@ -257,7 +786,11 @@
       return { answers: answers, lines: lines, error: err };
     }
 
-    function showError(msg) { var b = $('formMsg'); b.textContent = msg; b.classList.remove('d-none'); }
+    function showError(msg) {
+      var b = $('formMsg');
+      b.textContent = msg;
+      b.classList.remove('d-none');
+    }
 
     function submitForm(event) {
       event.preventDefault();
@@ -270,8 +803,8 @@
       if (c.error) return showError(c.error);
       if (!confirm(name + ' / ' + phone + '\n' + c.lines.join('\n') + '\n\n이대로 신청할까요? 신청 후에는 직접 수정할 수 없습니다.')) return;
 
-      btn.disabled = true; btn.textContent = '신청 처리 중...';
-      // Content-Type을 text/plain으로 보내야 사전 요청(preflight) 없이 GAS 응답을 읽을 수 있음
+      btn.disabled = true;
+      btn.textContent = '신청 처리 중...';
       fetch(SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -286,30 +819,45 @@
           }
           $('formMsg').style.whiteSpace = 'pre-line';
           showError(msg);
-          btn.disabled = false; btn.textContent = '신청하기';
+          btn.disabled = false;
+          btn.textContent = '신청하기';
           return;
         }
         show('surveyForm', false);
-        var d = $('doneDetail'); d.textContent = '';
+        var d = $('doneDetail');
+        d.textContent = '';
         r.summary.forEach(function (x) { d.appendChild(el('div', '', x.name + ': ' + x.value)); });
         var sms = $('doneSms');
         if (r.smsOk) {
+          $('doneBox').className = 'done-card';
+          $('doneIcon').textContent = '✓';
           sms.textContent = '입력한 번호로 확인 문자를 보냈습니다. 문자를 꼭 받았는지 확인하세요.';
         } else {
-          $('doneBox').className = 'alert alert-warning';
+          $('doneBox').className = 'done-card is-warn';
+          $('doneIcon').textContent = '!';
           sms.textContent = '신청은 접수되었지만 확인 문자 발송에 실패했습니다. ' + (r.contact || '인사지원팀') + '으로 연락 바랍니다.';
         }
         show('done', true);
       })
       .catch(function () {
         showError('전송 중 오류가 발생했습니다. 잠시 후 다시 시도하거나 담당 부서로 연락 바랍니다. (이미 신청되었을 수 있으니 다시 누르기 전에 확인 문자를 확인하세요)');
-        btn.disabled = false; btn.textContent = '신청하기';
+        btn.disabled = false;
+        btn.textContent = '신청하기';
       });
     }
 
-    function openLightbox() { $('lightbox').classList.add('show'); document.body.style.overflow = 'hidden'; $('lightboxScroll').scrollTo(0, 0); }
-    function closeLightbox() { $('lightbox').classList.remove('show'); document.body.style.overflow = ''; }
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
+    function openLightbox() {
+      $('lightbox').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      $('lightboxScroll').scrollTo(0, 0);
+    }
+    function closeLightbox() {
+      $('lightbox').classList.remove('show');
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeLightbox();
+    });
 
     init();
   </script>
