@@ -286,6 +286,19 @@
       line-height: 1.35;
     }
 
+    .qty-group-title { font-size: 0.88rem; font-weight: 700; color: var(--text); margin: 14px 0 8px; }
+    .qty-group-title:first-of-type { margin-top: 4px; }
+    .qty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 576px) { .qty-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 300px) { .qty-grid { grid-template-columns: minmax(0, 1fr); } }
+    .qty-cell { border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px 6px; text-align: center; background: #fff; transition: border-color 0.12s ease, background-color 0.12s ease; }
+    .qty-cell.on { border-color: var(--primary); background: var(--primary-soft); }
+    .qty-cell .qty-name { display: block; font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; word-break: keep-all; }
+    .qty-cell.on .qty-name { color: var(--primary); }
+    .qty-cell .qty-ctl { display: flex; align-items: stretch; gap: 3px; }
+    .qty-cell .qty-ctl button { flex: 1 1 0; min-width: 0; height: 44px; width: auto; border-radius: 10px; font-size: 22px; }
+    .qty-cell .qty-ctl button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .qty-cell .qty-ctl input { flex: 0 0 34px; width: 34px; padding: 0; font-size: 1rem; border: none; background: transparent; }
     .qty-row {
       display: flex;
       align-items: center;
@@ -570,7 +583,7 @@
   </div>
 
   <script>
-    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw21lQk9KPEWPADHNF3E_VNr60W3Qd4pz2JOBJYNTNEP-xwGwrCZwc5Dyvq52sGujga4A/exec";
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEgoklTAwkD24fj49m5iBCQaP4X3JjRjzlE2o0C4KbBS7k5D3OJ0qrSkdulsKlQ2mxFQ/exec";
     var PHOTO_DIR = "photos/";
     var survey = null;
 
@@ -690,29 +703,36 @@
 
         if (q.type === '수량') {
           wrap.appendChild(el('div', 'q-hint', '사이즈(종류)별로 수량을 입력하세요.' + (q.max ? ' (합계 최대 ' + q.max + '개)' : '')));
+          var groups = [], gmap = {};
           q.options.forEach(function (o, oi) {
-            var row = el('div', 'qty-row');
-            row.appendChild(el('span', 'qty-name', o));
-            var ctl = el('div', 'qty-ctl');
-            var minus = el('button', '', '−'); minus.type = 'button';
-            var inp = el('input', 'form-control form-control-sm');
-            inp.type = 'number'; inp.min = 0; inp.max = 99; inp.value = 0; inp.inputMode = 'numeric';
-            inp.setAttribute('data-opt', oi);
-            var plus = el('button', '', '+'); plus.type = 'button';
-            minus.onclick = function () {
-              inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) - 1);
-              updateTotal(qi);
-            };
-            plus.onclick = function () {
-              inp.value = Math.min(99, (parseInt(inp.value, 10) || 0) + 1);
-              updateTotal(qi);
-            };
-            inp.oninput = function () { updateTotal(qi); };
-            ctl.appendChild(minus);
-            ctl.appendChild(inp);
-            ctl.appendChild(plus);
-            row.appendChild(ctl);
-            wrap.appendChild(row);
+            var sp = o.indexOf('/');
+            var gname = sp > 0 ? o.slice(0, sp).trim() : '';
+            var label = sp > 0 ? o.slice(sp + 1).trim() : o;
+            if (!(gname in gmap)) { gmap[gname] = { name: gname, items: [] }; groups.push(gmap[gname]); }
+            gmap[gname].items.push({ oi: oi, label: label });
+          });
+          groups.forEach(function (g) {
+            if (g.name) wrap.appendChild(el('div', 'qty-group-title', g.name));
+            var grid = el('div', 'qty-grid');
+            g.items.forEach(function (it) {
+              var cell = el('div', 'qty-cell');
+              cell.appendChild(el('span', 'qty-name', it.label));
+              var ctl = el('div', 'qty-ctl');
+              var minus = el('button', '', '−'); minus.type = 'button';
+              minus.setAttribute('aria-label', (g.name ? g.name + ' ' : '') + it.label + ' 하나 빼기');
+              var inp = el('input', 'form-control');
+              inp.type = 'number'; inp.min = 0; inp.max = 99; inp.value = 0; inp.inputMode = 'numeric';
+              inp.setAttribute('data-opt', it.oi);
+              var plus = el('button', '', '+'); plus.type = 'button';
+              plus.setAttribute('aria-label', (g.name ? g.name + ' ' : '') + it.label + ' 하나 더하기');
+              minus.onclick = function () { inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) - 1); updateTotal(qi); };
+              plus.onclick = function () { setQty(qi, inp, (parseInt(inp.value, 10) || 0) + 1); };
+              inp.oninput = function () { setQty(qi, inp, parseInt(inp.value, 10) || 0); };
+              ctl.appendChild(minus); ctl.appendChild(inp); ctl.appendChild(plus);
+              cell.appendChild(ctl);
+              grid.appendChild(cell);
+            });
+            wrap.appendChild(grid);
           });
           var totalWrap = el('div', 'text-end');
           var totalEl = el('span', 'qty-total', '');
@@ -731,7 +751,7 @@
             inp.id = 'q' + qi + '_' + oi;
             inp.value = o;
             lb.appendChild(inp);
-            lb.appendChild(el('span', '', o));
+            lb.appendChild(el('span', '', disp(o)));
             wrap.appendChild(lb);
           });
         }
@@ -739,6 +759,8 @@
         if (q.type === '수량') updateTotal(qi);
       });
     }
+
+    function disp(o) { return String(o).replace(/\s*\/\s*/, ' '); }
 
     function qtyValues(qi) {
       var out = {}, sum = 0;
@@ -750,11 +772,25 @@
       return { values: out, sum: sum };
     }
 
+    function setQty(qi, inp, want) {
+      var q = survey.questions[qi];
+      var others = qtyValues(qi).sum - (parseInt(inp.value, 10) || 0);
+      var cap = q.max ? Math.max(0, q.max - others) : 99;
+      inp.value = Math.max(0, Math.min(99, cap, want));
+      updateTotal(qi);
+    }
+
     function updateTotal(qi) {
       var q = survey.questions[qi], t = qtyValues(qi);
       var e = $('total' + qi);
+      var full = q.max && t.sum >= q.max;
       e.textContent = '합계 ' + t.sum + '개' + (q.max ? ' / 최대 ' + q.max + '개' : '');
       e.className = 'qty-total' + (q.max && t.sum > q.max ? ' over' : '');
+      document.querySelectorAll('#questions [data-q="' + qi + '"] .qty-cell').forEach(function (cell) {
+        var v = parseInt(cell.querySelector('input').value, 10) || 0;
+        cell.classList.toggle('on', v > 0);
+        cell.querySelector('.qty-ctl button:last-child').disabled = !!full;
+      });
     }
 
     function collect() {
@@ -766,19 +802,19 @@
           if (q.required && t.sum === 0) { err = "'" + q.name + "' 항목의 수량을 입력해 주세요."; return; }
           if (q.max && t.sum > q.max) { err = "'" + q.name + "' 항목은 합계 최대 " + q.max + "개까지 가능합니다. (입력: " + t.sum + "개)"; return; }
           answers[q.name] = t.values;
-          var parts = q.options.filter(function (o) { return t.values[o] > 0; }).map(function (o) { return o + ' ×' + t.values[o]; });
+          var parts = q.options.filter(function (o) { return t.values[o] > 0; }).map(function (o) { return disp(o) + ' ×' + t.values[o]; });
           if (parts.length) lines.push(q.name + ': ' + parts.join(', '));
         } else if (q.type === '체크박스') {
           var chk = Array.prototype.map.call(document.querySelectorAll('input[name=q' + qi + ']:checked'), function (i) { return i.value; });
           if (q.required && !chk.length) { err = "'" + q.name + "' 항목을 하나 이상 선택해 주세요."; return; }
           if (q.max && chk.length > q.max) { err = "'" + q.name + "' 항목은 최대 " + q.max + "개까지 선택할 수 있습니다."; return; }
           answers[q.name] = chk;
-          if (chk.length) lines.push(q.name + ': ' + chk.join(', '));
+          if (chk.length) lines.push(q.name + ': ' + chk.map(disp).join(', '));
         } else {
           var r = document.querySelector('input[name=q' + qi + ']:checked');
           if (q.required && !r) { err = "'" + q.name + "' 항목을 선택해 주세요."; return; }
           answers[q.name] = r ? r.value : '';
-          if (r) lines.push(q.name + ': ' + r.value);
+          if (r) lines.push(q.name + ': ' + disp(r.value));
         }
       });
       return { answers: answers, lines: lines, error: err };
