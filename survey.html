@@ -66,7 +66,7 @@
           </div>
           <div class="mb-3">
             <label class="form-label fw-bold required" for="phone">핸드폰 번호</label>
-            <input type="tel" class="form-control" id="phone" required inputmode="numeric" placeholder="01012345678 (- 없이 입력)" autocomplete="off">
+            <input type="tel" class="form-control" id="phone" required inputmode="numeric" placeholder="010-0000-0000" maxlength="13" autocomplete="off">
           </div>
           <div id="questions"></div>
           <div id="formMsg" class="alert alert-danger d-none"></div>
@@ -88,7 +88,7 @@
 
   <script>
     // GAS 웹 앱 배포 URL로 교체 (조사 관리 시트의 스크립트를 배포한 주소)
-    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxy75JOJudhTZ1TrOKLWabYfJmvdhqWC3eof0DQQFtdPsLsLHl81c4sG4jUZYYb9skFsQ/exec";
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzIrV87xLs5xYn6j2D-GW98sVmlaRLio25xaNfPZBDQZ9EZiwhwymSqb1i1-Klc3un9/exec";
     var PHOTO_DIR = "photos/";
     var survey = null;
 
@@ -102,6 +102,14 @@
       var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
       return fetch(SCRIPT_URL + '?' + q).then(function (r) { return r.json(); });
     }
+
+    function fmtPhone(v) {
+      var d = v.replace(/\D/g, '').slice(0, 11);
+      if (d.length < 4) return d;
+      if (d.length < 8) return d.slice(0, 3) + '-' + d.slice(3);
+      return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    }
+    $('phone').addEventListener('input', function () { this.value = fmtPhone(this.value); });
 
     function init() {
       var id = new URLSearchParams(location.search).get('s');
